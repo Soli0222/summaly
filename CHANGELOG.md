@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.6.0-psr.4.4.1](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.4.0...5.6.0-psr.4.4.1) (2026-12-06)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node @types/node to v26.6.11 ([#240](https://github.com/Soli0222/summaly/issues/240)) ([36da633](https://github.com/Soli0222/summaly/commit/36da6336f3973c7b8162f35bdfc111b2e7e5eb1d))
+* **deps:** update node.js to v26.14.0 ([#243](https://github.com/Soli0222/summaly/issues/243)) ([ede013d](https://github.com/Soli0222/summaly/commit/ede013dca7362c6f3a14a21eee67dd698f8b7591))
+
 ## [5.6.0-psr.4.4.0](https://github.com/Soli0222/summaly/compare/5.5.1-psr.4.3.4...5.6.0-psr.4.4.0) (2026-11-23)
 
 
