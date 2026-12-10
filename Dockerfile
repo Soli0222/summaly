@@ -2,7 +2,7 @@
 
 # Node.js version used for building and running
 # Must match .node-version and the Node.js version in CI
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.0
 
 # ---- base: pnpm and the manifests needed for installing dependencies ----
 # The stages up to "deps" run on the build machine's platform even when building for another platform
