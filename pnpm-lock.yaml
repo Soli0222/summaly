@@ -205,8 +205,8 @@ importers:
         version: 2.5.0
     devDependencies:
       '@misskey-dev/oxlint-fmt-config':
-        specifier: 0.1.1
-        version: 0.1.1(@stylistic/eslint-plugin@5.10.0(eslint@9.39.2(supports-color@7.2.0)))(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))
+        specifier: 0.2.0
+        version: 0.2.0(@stylistic/eslint-plugin@5.10.0(eslint@9.39.2(supports-color@7.2.0)))(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))
       '@stylistic/eslint-plugin':
         specifier: 5.10.0
         version: 5.10.0(eslint@9.39.2(supports-color@7.2.0))
@@ -486,14 +486,19 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@misskey-dev/oxlint-fmt-config@0.1.1':
-    resolution: {integrity: sha512-Tu4yIB/GzMdDr+JQWPBb95zkfV2CTfEIU8Vcds0EmIyVElP2+MOEHjEoNJVJkWcy5xCXOmSoj/1iTTP+4gkJ+A==}
+  '@misskey-dev/oxlint-fmt-config@0.2.0':
+    resolution: {integrity: sha512-4DOMAR7sDylGcgdw2D8Trq2MgBA9ikAggwlK9rp0pLGLIlUc03yLHoP97y4BSdUujfFg9Ff90KRMrkJEYfEwFA==}
     peerDependencies:
-      '@stylistic/eslint-plugin': 5.10.0
+      '@stylistic/eslint-plugin': ^6
       oxlint: ^1
       oxlint-tsgolint: ^7
+      tsrs: 0.25.0-ts7.1.0-beta
     peerDependenciesMeta:
       '@stylistic/eslint-plugin':
+        optional: true
+      oxlint-tsgolint:
+        optional: true
+      tsrs:
         optional: true
 
   '@oxc-project/types@0.160.0':
@@ -1263,6 +1268,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -2222,12 +2228,12 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@misskey-dev/oxlint-fmt-config@0.1.1(@stylistic/eslint-plugin@5.10.0(eslint@9.39.2(supports-color@7.2.0)))(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))':
+  '@misskey-dev/oxlint-fmt-config@0.2.0(@stylistic/eslint-plugin@5.10.0(eslint@9.39.2(supports-color@7.2.0)))(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       oxlint: 1.95.0(oxlint-tsgolint@7.0.2009)
-      oxlint-tsgolint: 7.0.2009
     optionalDependencies:
       '@stylistic/eslint-plugin': 5.10.0(eslint@9.39.2(supports-color@7.2.0))
+      oxlint-tsgolint: 7.0.2009
 
   '@oxc-project/types@0.160.0': {}
 
