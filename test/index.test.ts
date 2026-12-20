@@ -17,6 +17,7 @@ import { expect, test, describe, beforeEach, afterEach } from 'vitest';
 import fastify, { type FastifyInstance } from 'fastify';
 import { summaly, summalyDefaultOptions } from '@/index.js';
 import { StatusError } from '@/utils/status-error.js';
+import { parseOEmbed, test as testXUrl } from '@/plugins/x.js';
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = dirname(_filename);
@@ -106,6 +107,38 @@ describe('network tests', () => {
 		} else {
 			expect(summary).toBeInstanceOf(StatusError);
 		}
+	});
+});
+
+describe('X plugin', () => {
+	test('X/Twitterのstatus URLを判定する', () => {
+		expect(testXUrl(new URL('https://x.com/alice/status/1234567890'))).toBe(true);
+		expect(testXUrl(new URL('https://twitter.com/alice/status/1234567890/photo/1'))).toBe(true);
+		expect(testXUrl(new URL('https://mobile.twitter.com/alice/statuses/1234567890'))).toBe(true);
+		expect(testXUrl(new URL('https://x.com/alice'))).toBe(false);
+		expect(testXUrl(new URL('https://example.com/alice/status/1234567890'))).toBe(false);
+	});
+
+	test('oEmbedの結果から summary を作る', () => {
+		const summary = parseOEmbed({
+			author_name: 'Alice',
+			author_url: 'https://x.com/alice',
+			html: '<blockquote class="twitter-tweet"><p lang="ja" dir="ltr">hello<br>world</p>&mdash; Alice (@alice) <a href="https://x.com/alice/status/1234567890">December 20, 2026</a></blockquote>',
+		});
+
+		expect(summary).toMatchObject({
+			title: 'Alice (@alice)',
+			icon: 'https://x.com/favicon.ico',
+			description: 'hello\nworld',
+			thumbnail: null,
+			thumbnailStyle: null,
+			sitename: 'X',
+			sensitive: false,
+		});
+	});
+
+	test('oEmbedのhtmlがない場合は null を返す', () => {
+		expect(parseOEmbed({})).toBeNull();
 	});
 });
 

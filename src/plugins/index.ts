@@ -3,6 +3,7 @@ import * as bluesky from './bluesky.js';
 import * as wikipedia from './wikipedia.js';
 import * as branchIoDeeplinks from './branchio-deeplinks.js';
 import * as niconico from './niconico.js';
+import * as x from './x.js';
 import { SummalyPlugin } from '@/iplugin.js';
 
 export const plugins: SummalyPlugin[] = [
@@ -11,4 +12,5 @@ export const plugins: SummalyPlugin[] = [
 	wikipedia,
 	branchIoDeeplinks,
 	niconico,
+	x,
 ];
