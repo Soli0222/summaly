@@ -26,6 +26,9 @@
       'security',
     ],
   },
+  toolSettings: {
+    minimumReleaseAgeExcludeSecurityUpdates: true,
+  },
   customManagers: [
     {
       description: 'Update ARG NODE_VERSION in the Dockerfile, which the dockerfile manager cannot update because FROM uses the variable',
@@ -37,6 +40,12 @@
     },
   ],
   packageRules: [
+    {
+      description: 'Match the pnpm 7-day minimum release age for normal npm updates',
+      matchDatasources: ['npm'],
+      matchUpdateTypes: ['major', 'minor', 'patch'],
+      minimumReleaseAge: '7 days',
+    },
     {
       description: 'Pinned exactly by the peerDependencies of @misskey-dev/oxlint-fmt-config. Update it manually together with fmt-config',
       matchPackageNames: ['@stylistic/eslint-plugin'],
