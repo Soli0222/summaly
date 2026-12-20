@@ -242,7 +242,7 @@ function tweetText(tweet: UnknownRecord): string {
 	for (const rawEntity of urlEntities) {
 		const entity = asRecord(rawEntity);
 		const shortUrl = asString(entity.url);
-		const expandedUrl = asString(entity.expanded_url);
+		const expandedUrl = asString(entity.display_url) ?? asString(entity.expanded_url);
 		if (shortUrl?.startsWith('https://t.co/') && expandedUrl) {
 			text = replaceAll(text, shortUrl, expandedUrl);
 		}
