@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@misskey-dev/oxlint-fmt-config": "0.2.0",
-    "@stylistic/eslint-plugin": "5.10.0",
+    "@stylistic/eslint-plugin": "6.0.1",
     "@types/escape-regexp": "0.0.3",
     "@types/node": "26.6.12",
     "fastify": "5.12.8",
