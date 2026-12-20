@@ -17,6 +17,7 @@ import { expect, test, describe, beforeEach, afterEach } from 'vitest';
 import fastify, { type FastifyInstance } from 'fastify';
 import { summaly, summalyDefaultOptions } from '@/index.js';
 import { StatusError } from '@/utils/status-error.js';
+import { parseTweetResult, test as testXUrl } from '@/plugins/x.js';
 
 const _filename = fileURLToPath(import.meta.url);
 const _dirname = dirname(_filename);
@@ -106,6 +107,98 @@ describe('network tests', () => {
 		} else {
 			expect(summary).toBeInstanceOf(StatusError);
 		}
+	});
+});
+
+describe('X plugin', () => {
+	test('X/Twitterのstatus URLを判定する', () => {
+		expect(testXUrl(new URL('https://x.com/alice/status/1234567890'))).toBe(true);
+		expect(testXUrl(new URL('https://twitter.com/alice/status/1234567890/photo/1'))).toBe(true);
+		expect(testXUrl(new URL('https://mobile.twitter.com/alice/statuses/1234567890'))).toBe(true);
+		expect(testXUrl(new URL('https://x.com/alice'))).toBe(false);
+		expect(testXUrl(new URL('https://example.com/alice/status/1234567890'))).toBe(false);
+	});
+
+	test('GraphQLの投稿結果から summary を作る', () => {
+		const summary = parseTweetResult({
+			data: {
+				tweet_result_by_rest_id: {
+					result: {
+						__typename: 'Tweet',
+						core: {
+							user_results: {
+								result: {
+									core: {
+										name: 'Alice',
+										screen_name: 'alice',
+									},
+								},
+							},
+						},
+						details: {
+							full_text: 'hello &gt; world',
+						},
+						media_entities2: [
+							{
+								type: 'photo',
+								media_url_https: 'https://pbs.twimg.com/media/example.jpg',
+							},
+						],
+						legacy: {
+							possibly_sensitive: true,
+						},
+					},
+				},
+			},
+		});
+
+		expect(summary).toMatchObject({
+			title: 'Alice (@alice)',
+			icon: 'https://x.com/favicon.ico',
+			description: 'hello > world',
+			thumbnail: 'https://pbs.twimg.com/media/example.jpg',
+			thumbnailStyle: 'summary_large_image',
+			sitename: 'X',
+			sensitive: true,
+		});
+	});
+
+	test('引用ポストのメディアを thumbnail に使う', () => {
+		const summary = parseTweetResult({
+			data: {
+				tweet_result_by_rest_id: {
+					result: {
+						__typename: 'Tweet',
+						core: {
+							user_results: {
+								result: {
+									core: {
+										name: 'Alice',
+										screen_name: 'alice',
+									},
+								},
+							},
+						},
+						details: {
+							full_text: 'quoted post',
+						},
+						media_entities2: [],
+						quoted_tweet_results: {
+							result: {
+								media_entities2: [
+									{
+										type: 'photo',
+										media_url_https: 'https://pbs.twimg.com/media/quoted.jpg',
+									},
+								],
+							},
+						},
+					},
+				},
+			},
+		});
+
+		expect(summary?.thumbnail).toBe('https://pbs.twimg.com/media/quoted.jpg');
 	});
 });
 
