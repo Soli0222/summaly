@@ -98,9 +98,10 @@
 - `lint.yml` / `test.yml`: アクションと Node.js のバージョンを完全なバージョンで固定し、
   Renovate で更新する。upstream の Node.js のマトリクス (22 / 24 / 26) は使わない。
   `test.yml` では `scripts/release` のテストも実行する。
-- リリース関連 (`release.yaml`, `release-retry.yaml`, `weekly-release.yaml`) と
+- リリース関連 (`release.yaml`, `release-retry.yaml`) と
   Helm chart 関連 (`chart-guard.yaml`, `chart-lint.yaml`, `chart-release.yaml`) は
   `Soli0222/shared-workflows` の reusable workflow を呼び出す。
+- release PR作成と週次マージは `Soli0222/repo-baseline` から専用のrelease Appで集中実行する。repo内の独自releaseツールはPRを作らず、`GITHUB_TOKEN`でReleaseを作成する。
 - Renovate は `Soli0222/repo-baseline` から集中実行する。このリポジトリには Renovate の workflow を置かない。
 
 ### Renovate
