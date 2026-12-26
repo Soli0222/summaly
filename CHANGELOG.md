@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.6.0-psr.4.5.1](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.5.0...5.6.0-psr.4.5.1) (2026-12-26)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node fastify to v5.12.10 ([#276](https://github.com/Soli0222/summaly/issues/276)) ([b2736e4](https://github.com/Soli0222/summaly/commit/b2736e48053db21302341559d1c4e63136f0d397))
+* **deps:** update node got to v16.3.2 ([#273](https://github.com/Soli0222/summaly/issues/273)) ([f1304f0](https://github.com/Soli0222/summaly/commit/f1304f03ebf79454856202038e8bff20d95747a1))
+* **deps:** update node release-please to v17.13.1 ([#280](https://github.com/Soli0222/summaly/issues/280)) ([d938c1f](https://github.com/Soli0222/summaly/commit/d938c1fef3034488333c7adb0a0b3db3d38523ae))
+
 ## [5.6.0-psr.4.5.0](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.4.2...5.6.0-psr.4.5.0) (2026-12-20)
 
 
