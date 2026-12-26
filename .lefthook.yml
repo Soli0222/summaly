@@ -1,0 +1,5 @@
+pre-commit:
+  commands:
+    format:
+      glob: "{package.json,knip.json}"
+      run: pnpm format:check

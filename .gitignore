@@ -1,7 +1,13 @@
 node_modules/
 /built
 npm-debug.log
+.env*
+!.env.example
+!.env.*.example
 .DS_Store
-
-
+.idea/
+.vscode/
+coverage/
+.cache/
+*.tsbuildinfo
 __pycache__/
