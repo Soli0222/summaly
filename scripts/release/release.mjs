@@ -31,5 +31,4 @@ if (process.argv.includes('--dry-run')) {
 	for (const [key, value] of Object.entries(outputs)) {
 		appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 	}
-	await (await loadManifest()).createPullRequests();
 }
