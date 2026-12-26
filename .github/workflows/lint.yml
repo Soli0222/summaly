@@ -4,6 +4,7 @@ on: [push, pull_request]
 
 jobs:
   lint:
+    name: summaly-lint
     runs-on: ubuntu-latest
 
     steps:
@@ -24,3 +25,7 @@ jobs:
       - name: lint
         run: |
           pnpm oxlint
+      - name: Check package formatting and dependencies
+        run: |
+          pnpm format:check
+          pnpm knip

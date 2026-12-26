@@ -20,6 +20,8 @@
   "scripts": {
     "build": "tsdown",
     "oxlint": "oxlint",
+    "format:check": "prettier --no-editorconfig --check package.json knip.json",
+    "knip": "knip",
     "test": "vitest run ./test/index.test.ts ./test/server.test.ts",
     "serve": "node ./built/server.js",
     "test:docker": "docker build -t summaly:test . && vitest run ./test/docker.test.ts"
@@ -30,9 +32,11 @@
     "@types/escape-regexp": "0.0.3",
     "@types/node": "26.6.12",
     "fastify": "5.12.10",
+    "knip": "6.57.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
     "pino-pretty": "13.2.0",
+    "prettier": "3.10.3",
     "tsdown": "0.23.10",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
