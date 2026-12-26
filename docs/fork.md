@@ -101,7 +101,7 @@
 - リリース関連 (`release.yaml`, `release-retry.yaml`, `weekly-release.yaml`) と
   Helm chart 関連 (`chart-guard.yaml`, `chart-lint.yaml`, `chart-release.yaml`) は
   `Soli0222/shared-workflows` の reusable workflow を呼び出す。
-- `renovate.yaml` で Renovate を実行する。
+- Renovate は `Soli0222/repo-baseline` から集中実行する。このリポジトリには Renovate の workflow を置かない。
 
 ### Renovate
 - 設定は `renovate.json5`。upstream の `renovate.json` は、Renovate が `renovate.json5` より
