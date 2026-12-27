@@ -90,7 +90,7 @@ describe('Docker イメージ', () => {
 		fixtureId = await dockerOk([
 			'run', '-d', '--pull', 'never',
 			'--network', network, '--network-alias', 'fixture',
-			'-v', `${join(_dirname, 'htmls')}:/fixtures:ro`,
+			'-v', `${join(_dirname, 'fixtures', 'htmls')}:/fixtures:ro`,
 			'--entrypoint', 'node',
 			image, '-e', fixtureServerScript,
 		]);
@@ -173,7 +173,8 @@ describe('Docker イメージ', () => {
 
 		test('環境変数で指定したオプションが反映される', async () => {
 			const before = (await receivedUserAgents()).length;
-			const res = await fetch(`${container!.baseUrl}/?url=${encodeURIComponent(targetUrl)}`);
+			// A URL no other test summarizes: the server caches summaries, so a repeated URL would not reach the fixture server.
+			const res = await fetch(`${container!.baseUrl}/?url=${encodeURIComponent(`${targetUrl}?user-agent`)}`);
 			expect(res.status).toBe(200);
 			// The page itself is fetched with SUMMALY_USER_AGENT (the favicon check may follow with another User-Agent)
 			expect((await receivedUserAgents()).slice(before)).toContain('summaly-docker-test/1.0');
@@ -183,6 +184,20 @@ describe('Docker イメージ', () => {
 			const uid = await dockerOk(['exec', container!.id, 'id', '-u']);
 			expect(uid).not.toBe('0');
 		});
+
+		test('既存の /health と /healthz に公開ポートからアクセスできる', async () => {
+			for (const path of ['/health', '/healthz']) {
+				const res = await fetch(`${container!.baseUrl}${path}`);
+
+				expect(res.status).toBe(200);
+				expect(await res.json()).toMatchObject({ status: 'ok' });
+			}
+			const raw = await dockerOk(['inspect', '-f', '{{json .Config.Healthcheck.Test}}', container!.id]);
+			const healthcheck = JSON.parse(raw) as string[];
+			const result = await docker(['exec', container!.id, ...healthcheck.slice(1)]);
+
+			expect(result.exitCode).toBe(0);
+		});
 	});
 
 	test('プライベート IP アドレスのページはデフォルトで拒否される', async () => {
@@ -190,7 +205,6 @@ describe('Docker イメージ', () => {
 		try {
 			const res = await fetch(`${container.baseUrl}/?url=${encodeURIComponent(targetUrl)}`);
 			expect(res.status).toBe(500);
-			// This fork returns only the message and name of the error (see docs/fork.md)
 			expect(await res.json()).toMatchObject({ error: { name: 'StatusError', message: expect.stringMatching(/^Private IP rejected /) } });
 		} finally {
 			await removeContainer(container.id);
@@ -206,6 +220,19 @@ describe('Docker イメージ', () => {
 			expect(exitCode).toBe('0');
 		} finally {
 			await removeContainer(container.id);
+		}
+	}, 60_000);
+
+	test.each(['127.0.0.2', '::1', '::'])('ヘルスチェックは設定した bind アドレス %s を使う', async host => {
+		const id = await dockerOk(['run', '-d', '--pull', 'never', '-e', `SUMMALY_HOST=${host}`, image]);
+
+		try {
+			const raw = await dockerOk(['inspect', '-f', '{{json .Config.Healthcheck.Test}}', id]);
+			const healthcheck = JSON.parse(raw) as string[];
+
+			await waitFor(id, async () => (await docker(['exec', id, ...healthcheck.slice(1)])).exitCode === 0);
+		} finally {
+			await removeContainer(id);
 		}
 	}, 60_000);
 

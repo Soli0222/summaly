@@ -22,11 +22,23 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - uses: docker/setup-buildx-action@v4.4.1
       - uses: docker/build-push-action@v7.4.0
         with:
           context: .
           push: false
+          load: true
+          tags: summaly:test
           platforms: ${{ matrix.platform }}
           cache-from: type=gha,scope=ci-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=ci-${{ matrix.platform }}
+      - name: Test the built container
+        run: pnpm exec vitest run test/docker.test.ts
