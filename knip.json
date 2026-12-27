@@ -1,8 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["test/*.test.ts"],
+  "entry": ["test/**/*.test.ts", "test/compat/*.ts"],
   "project": ["src/**/*.ts", "test/**/*.ts"],
-  "ignore": ["scripts/release/**"],
-  "ignoreDependencies": ["pino-pretty"],
   "ignoreExportsUsedInFile": true
 }

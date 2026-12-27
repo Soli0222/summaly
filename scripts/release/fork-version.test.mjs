@@ -18,6 +18,7 @@ test('features and breaking changes only advance the fork version', () => {
 test('explicit upstream import requires a valid increasing fork version', () => {
 	const override = text => [commit('feat', false, [{ title: 'RELEASE AS', text }])];
 	assert.equal(bump('5.5.1-psr.4.3.1', override('5.6.0-psr.4.4.0')), '5.6.0-psr.4.4.0');
+	assert.equal(bump('5.6.0-psr.4.5.1', override('6.0.0-psr.5.0.0')), '6.0.0-psr.5.0.0');
 	assert.throws(() => bump('5.5.1-psr.4.3.1', override('5.6.0')), /Expected/);
 	assert.throws(() => bump('5.5.1-psr.4.3.1', override('5.5.1-psr.4.3.0')), /increase/);
 });

@@ -27,6 +27,10 @@ jobs:
       - name: Build
         run: |
           pnpm build
+      - name: Typecheck
+        run: |
+          pnpm typecheck
+          pnpm typecheck:compat
       - name: Test
         run: |
           SKIP_NETWORK_TEST=true pnpm test
