@@ -161,8 +161,8 @@ urls are WHATWG URL since v4.
 You can specify agents to be passed to Got for proxy use, etc.  
 https://github.com/sindresorhus/got/blob/v12.6.0/documentation/tips.md#proxying
 
-**⚠️If you set some agent, local IP rejecting will not work.⚠️**  
-(Summaly usually rejects local IPs.)
+Summaly rejects non-public destinations and socket peers even when a custom agent is configured.
+Use only trusted agents and proxies. A proxy that resolves the destination itself must also enforce the IP policy.
 
 (Summaly currently does not support http2.)
 

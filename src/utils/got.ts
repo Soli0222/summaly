@@ -1,19 +1,21 @@
+import dns from 'node:dns/promises';
+import { isIP } from 'node:net';
 import got from 'got';
 import { HTTPError as GotHTTPError } from 'got';
 import type {
 	Agents as GotAgents,
+	Options as GotRequestOptions,
 	Response as GotResponse,
 	Progress as GotProgress,
 	RequestPromise as GotRequestPromise,
 } from 'got';
 import * as cheerio from 'cheerio';
 import ipaddr from 'ipaddr.js';
-import type { IPv4, IPv6 } from 'ipaddr.js';
 import type { GeneralScrapingOptions } from '@/general.js';
 import { StatusError } from '@/utils/status-error.js';
 import { detectEncoding, toUtf8 } from '@/utils/encoding.js';
 
-export let agent: GotAgents = {};
+let agent: GotAgents = {};
 
 export function setAgent(_agent: GotAgents) {
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -37,6 +39,57 @@ export const DEFAULT_RESPONSE_TIMEOUT = process.env.SUMMALY_RESPONSE_TIMEOUT ? p
 export const DEFAULT_OPERATION_TIMEOUT = process.env.SUMMALY_OPERATION_TIMEOUT ? parseInt(process.env.SUMMALY_OPERATION_TIMEOUT, 10) : 60 * 1000;
 export const DEFAULT_MAX_RESPONSE_SIZE = 10 * 1024 * 1024;
 export const DEFAULT_BOT_UA = `SummalyBot/${_VERSION_} (+https://github.com/misskey-dev/summaly/blob/master/README.md)`;
+
+export class AddressPolicyError extends StatusError {}
+
+function assertPublicIp(address: string | undefined) {
+	if (!address || !isIP(address)) {
+		throw new AddressPolicyError('Cannot determine IP address', 400, 'Invalid IP');
+	}
+	const ip = ipaddr.process(address);
+	// IPv6 outside the allocated global unicast block is not necessarily listed by range().
+	if (ip.range() !== 'unicast' || (ip instanceof ipaddr.IPv6 && !ip.match(ipaddr.IPv6.parse('2000::'), 3))) {
+		throw new AddressPolicyError(`Private IP rejected ${address}`, 400, 'Private IP Rejected');
+	}
+}
+
+async function guardDestination(options: GotRequestOptions, timeout: number) {
+	const hostname = options.url?.hostname.replace(/^\[|\]$/g, '');
+	if (!hostname) {
+		throw new AddressPolicyError('Cannot determine destination hostname', 400, 'Invalid IP');
+	}
+	options.dnsLookup = undefined;
+	if (isIP(hostname)) {
+		assertPublicIp(hostname);
+		return;
+	}
+
+	const failure = new AddressPolicyError(`Cannot determine IP for ${hostname}`, 400, 'Invalid IP');
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const addresses = await Promise.race([
+		dns.lookup(hostname, { all: true }),
+		new Promise<never>((_, reject) => {
+			if (timeout > 0) timer = setTimeout(() => reject(failure), timeout);
+		}),
+	]).catch(() => { throw failure; }).finally(() => clearTimeout(timer));
+	if (addresses.length === 0) throw failure;
+	for (const { address, family } of addresses) {
+		assertPublicIp(address);
+		if (isIP(address) !== family) throw failure;
+	}
+
+	// Give the socket the checked answers instead of letting it resolve the hostname again.
+	options.dnsLookup = (host, { all, family }, callback) => {
+		const matches = addresses.filter(address => !family || address.family === family);
+		if (host !== hostname || matches.length === 0) {
+			callback(failure, '');
+		} else if (all) {
+			callback(null, matches);
+		} else {
+			callback(null, matches[0].address, matches[0].family);
+		}
+	};
+}
 
 export function getGotOptions(url: string, opts?: GeneralScrapingOptions): Omit<GotOptions, 'method'> {
 	return {
@@ -99,6 +152,17 @@ export async function head(url: string) {
 	});
 }
 
+export async function resolveUrl(url: string, opts: GeneralScrapingOptions) {
+	const res = await getResponse({
+		...getGotOptions(url, opts),
+		method: 'HEAD',
+		typeFilter: undefined,
+		contentLengthRequired: false,
+		contentLengthLimit: Infinity,
+	});
+	return res.url;
+}
+
 export async function getResponse(args: GotOptions) {
 	const timeout = args.responseTimeout ?? DEFAULT_RESPONSE_TIMEOUT;
 	const operationTimeout = args.operationTimeout ?? DEFAULT_OPERATION_TIMEOUT;
@@ -125,28 +189,21 @@ export async function getResponse(args: GotOptions) {
 			limit: 0,
 		},
 		signal: abort.signal,
+		// This explicit opt-out is used by tests with local HTTP fixtures.
+		hooks: process.env.SUMMALY_ALLOW_PRIVATE_IP === 'true' ? undefined : {
+			beforeRequest: [options => guardDestination(options, timeout)],
+			beforeRedirect: [async (options, response) => {
+				assertPublicIp(response.ip);
+				await guardDestination(options, timeout);
+			}],
+			afterResponse: [response => {
+				assertPublicIp(response.ip);
+				return response;
+			}],
+		},
 	});
 
 	const res = await receiveResponse({ req, opts: args, abort });
-
-	// SUMMALY_ALLOW_PRIVATE_IPはテスト用
-	// TODO: Try moving this to receiveResponse- ATM `got` doesn't provide a means
-	// to check the IP/response header data while streaming the response...
-	const allowPrivateIp = process.env.SUMMALY_ALLOW_PRIVATE_IP === 'true' || Object.keys(agent).length > 0;
-	if (!allowPrivateIp && res.ip != null) {
-		let ip: IPv4 | IPv6;
-		try {
-			ip = ipaddr.parse(res.ip);
-		} catch {
-			throw new StatusError(`Invalid IP ${res.ip}`, 500, 'Invalid IP');
-		}
-		if (ip.kind() === 'ipv6' && (ip as IPv6).isIPv4MappedAddress()) {
-			ip = (ip as IPv6).toIPv4Address();
-		}
-		if (ip.range() !== 'unicast') {
-			throw new StatusError(`Private IP rejected ${res.ip}`, 400, 'Private IP Rejected');
-		}
-	}
 
 	// Check html
 	const contentType = res.headers['content-type'];
@@ -191,6 +248,10 @@ async function receiveResponse<T>(args: {
 		const abortReason = args.abort.signal.reason;
 		if (args.abort.signal.aborted && typeof abortReason === 'string' && abortReason.length > 0) {
 			throw new Error(abortReason);
+		}
+
+		if (e instanceof Error && e.cause instanceof AddressPolicyError) {
+			throw e.cause;
 		}
 
 		if (e instanceof GotHTTPError) {
