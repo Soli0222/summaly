@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.0.0-psr.5.0.0](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.5.1...6.0.0-psr.5.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* adopt v6 named exports, Fastify/plugin APIs and native HTTP transport. The standalone entry is built-server/server.mjs; see docs/migrating-v6.md.
+
+### 新機能
+
+* merge upstream Summaly 6.0.0 ([40ab5c0](https://github.com/Soli0222/summaly/commit/40ab5c01f0fae1024b55a0279c770d96203f4199), [d199b90](https://github.com/Soli0222/summaly/commit/d199b90e176158ddf10e4bde244bd0d09464892c))
+
+
+### バグ修正・依存関係の更新
+
+* **security:** harden Summaly fetching and deployment defaults ([#287](https://github.com/Soli0222/summaly/issues/287)) ([20bc14b](https://github.com/Soli0222/summaly/commit/20bc14ba9a4d9d25194f92c2f5f44129847321c7))
+
 ## [5.6.0-psr.4.5.1](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.5.0...5.6.0-psr.4.5.1) (2026-12-26)
 
 
