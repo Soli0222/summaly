@@ -110,7 +110,8 @@ async function getOEmbedPlayer($: cheerio.CheerioAPI, pageUrl: string): Promise<
 		'accelerometer',
 	];
 	const allowedPermissions =
-		(iframe.attr('allow') ?? '').split(/\s*;\s*/g)
+		(iframe.attr('allow') ?? '').split(';')
+			.map(s => s.trim())
 			.filter(s => s)
 			.filter(s => !ignoredList.includes(s));
 	if (iframe.attr('allowfullscreen') === '') {

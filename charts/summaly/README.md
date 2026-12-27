@@ -1,6 +1,6 @@
 # summaly
 
-![Version: 0.3.0](https://img.shields.io/badge/Version-0.3.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 5.6.0-psr.4.4.0](https://img.shields.io/badge/AppVersion-5.6.0--psr.4.4.0-informational?style=flat-square)
+![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 5.6.0-psr.4.5.1](https://img.shields.io/badge/AppVersion-5.6.0--psr.4.5.1-informational?style=flat-square)
 
 A Helm chart for Summaly
 
@@ -9,6 +9,7 @@ A Helm chart for Summaly
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` |  |
+| automountServiceAccountToken | bool | `false` |  |
 | containerPort | int | `3000` |  |
 | enableServiceLinks | bool | `false` | Inject Kubernetes service links (`<SERVICE>_PORT` etc.) into the pod. Off by default: a Service named `summaly` sets `SUMMALY_PORT=tcp://...`, which the server reads as its listen port and exits. |
 | env[0].name | string | `"NODE_ENV"` |  |
@@ -37,14 +38,19 @@ A Helm chart for Summaly
 | nodeSelector | object | `{}` |  |
 | podAnnotations | object | `{}` |  |
 | podLabels | object | `{}` |  |
-| podSecurityContext | object | `{}` |  |
+| podSecurityContext.runAsGroup | int | `1000` |  |
+| podSecurityContext.runAsNonRoot | bool | `true` |  |
+| podSecurityContext.runAsUser | int | `1000` |  |
+| podSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | readinessProbe.httpGet.path | string | `"/health"` |  |
 | readinessProbe.httpGet.port | string | `"http"` |  |
 | readinessProbe.initialDelaySeconds | int | `5` |  |
 | readinessProbe.periodSeconds | int | `5` |  |
 | replicaCount | int | `1` |  |
 | resources | object | `{}` |  |
-| securityContext | object | `{}` |  |
+| securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| securityContext.readOnlyRootFilesystem | bool | `true` |  |
 | service.port | int | `80` |  |
 | service.targetPort | int | `3000` |  |
 | service.type | string | `"ClusterIP"` |  |

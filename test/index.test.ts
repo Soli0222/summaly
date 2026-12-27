@@ -7,16 +7,19 @@
 /* dependencies below */
 
 import fs, { readdirSync } from 'node:fs';
+import dns from 'node:dns/promises';
 import process from 'node:process';
 import { dirname } from 'node:path';
+import { connect } from 'node:net';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { Agent as httpAgent } from 'node:http';
 import { Agent as httpsAgent } from 'node:https';
-import { expect, test, describe, beforeEach, afterEach } from 'vitest';
+import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import fastify, { type FastifyInstance } from 'fastify';
 import { summaly, summalyDefaultOptions } from '@/index.js';
 import { StatusError } from '@/utils/status-error.js';
+import { getResponse, setAgent } from '@/utils/got.js';
 import { parseOEmbed, test as testXUrl } from '@/plugins/x.js';
 
 const _filename = fileURLToPath(import.meta.url);
@@ -48,6 +51,8 @@ function skippableTest(name: string, fn: () => void) {
 
 /* tests below */
 afterEach(async () => {
+	vi.restoreAllMocks();
+	setAgent({});
 	process.env.SUMMALY_ALLOW_PRIVATE_IP = 'false';
 	if (app != null) {
 		await app.close();
@@ -88,9 +93,11 @@ describe('network tests', () => {
 		);
 	});
 
-	test('Should block localhost by default', async () => {
+	test('Rejects localhost before the preliminary HEAD reaches it', async () => {
+		const requests = vi.fn();
 		app = fastify();
 		app.get('*', (request, reply) => {
+			requests(request.method);
 			const content = fs.readFileSync(_dirname + '/htmls/basic.html');
 			reply.header('content-length', content.length);
 			reply.header('content-type', 'text/html');
@@ -98,14 +105,107 @@ describe('network tests', () => {
 		});
 		await app.listen({ port });
 
-		const summary = await summaly(host).catch((e: StatusError) => e);
+		await expect(summaly(host)).rejects.toMatchObject({ name: 'StatusError', statusCode: 400, message: expect.stringContaining('Private IP rejected') });
+		expect(requests).not.toHaveBeenCalled();
+	});
 
-		if (summary instanceof StatusError) {
-			expect(summary.name).toBe('StatusError');
-			expect(summary.statusCode).toBe(400);
-			expect(summary.message).toContain('Private IP rejected');
-		} else {
-			expect(summary).toBeInstanceOf(StatusError);
+	test.each(['10.0.0.1', '127.0.0.1', '169.254.1.1', '192.0.2.1', '[::1]', '[fc00::1]', '[fe80::1]', '[::ffff:127.0.0.1]', '[2001:db8::1]'])(
+		'Rejects a non-public IP literal before connecting: %s', async address => {
+			await expect(summaly(`http://${address}/`, { followRedirects: false, responseTimeout: 100 })).rejects
+				.toMatchObject({ statusCode: 400, message: expect.stringContaining('Private IP rejected') });
+		},
+	);
+
+	test('Rejects a DNS result that mixes public and private addresses', async () => {
+		const lookup = vi.spyOn(dns, 'lookup').mockResolvedValue([
+			{ address: '1.1.1.1', family: 4 },
+			{ address: '10.0.0.1', family: 4 },
+		]);
+		await expect(summaly('http://mixed.example/', { responseTimeout: 100 })).rejects
+			.toMatchObject({ statusCode: 400, message: 'Private IP rejected 10.0.0.1' });
+		expect(lookup).toHaveBeenCalledTimes(1);
+	});
+
+	test('Fails closed when DNS returns no addresses', async () => {
+		vi.spyOn(dns, 'lookup').mockResolvedValue([]);
+		await expect(summaly('http://empty.example/', { responseTimeout: 100 })).rejects
+			.toMatchObject({ name: 'StatusError', message: expect.stringContaining('Cannot determine IP') });
+	});
+
+	test('Connects using only the checked DNS answers and rejects a missing peer IP', async () => {
+		const approved = [
+			{ address: '1.1.1.1', family: 4 },
+			{ address: '2606:4700:4700::1111', family: 6 },
+		];
+		const lookup = vi.spyOn(dns, 'lookup').mockResolvedValue(approved);
+		app = fastify();
+		app.get('/', (_, reply) => reply.type('text/html').send('<title>Local test fixture</title>'));
+		await app.listen({ host: '127.0.0.1', port });
+		const http = new httpAgent();
+		let peer: string | undefined = '1.1.1.1';
+		const pinnedLookup = vi.fn();
+		vi.spyOn(http, 'createConnection').mockImplementation(options => {
+			// Exercise the lookup supplied to the transport without dialing a public server.
+			options.lookup?.('public.example', { all: true }, pinnedLookup);
+			const socket = connect({ host: '127.0.0.1', port });
+			Object.defineProperty(socket, 'remoteAddress', { value: peer });
+			return socket;
+		});
+
+		try {
+			setAgent({ http });
+			const args = {
+				url: `http://public.example:${port}/`,
+				method: 'GET' as const,
+				headers: { connection: 'close' },
+			};
+			await expect(getResponse(args)).resolves.toMatchObject({ statusCode: 200 });
+			peer = undefined;
+			await expect(getResponse(args)).rejects.toMatchObject({ name: 'StatusError', message: 'Cannot determine IP address' });
+			expect(lookup.mock.calls).toEqual(Array.from({ length: 2 }, () => ['public.example', { all: true }]));
+			expect(pinnedLookup.mock.calls.map(([error, addresses]) => [error, addresses])).toEqual([[null, approved], [null, approved]]);
+		} finally {
+			http.destroy();
+		}
+	});
+
+	test.each([
+		['HEAD', 'http://127.0.0.1'],
+		['GET', 'http://private.example'],
+	])('Rejects a %s redirect to a private destination', async (method, destination) => {
+		const requests = vi.fn();
+		const lookup = vi.spyOn(dns, 'lookup').mockImplementation(async hostname => [
+			{ address: hostname === 'private.example' ? '10.0.0.1' : '1.1.1.1', family: 4 },
+		]);
+		app = fastify();
+		app.get('/', (request, reply) => {
+			requests(request.method);
+			return reply.redirect(`${destination}:${port}/private`);
+		});
+		app.get('/private', (request, reply) => {
+			requests(request.method);
+			return reply.redirect(`http://public.example:${port}/`);
+		});
+		await app.listen({ host: '127.0.0.1', port });
+		const http = new httpAgent();
+		const createConnection = vi.spyOn(http, 'createConnection').mockImplementation(() => {
+			// Route the synthetic public first hop to the local fixture without external network access.
+			const socket = connect({ host: '127.0.0.1', port });
+			Object.defineProperty(socket, 'remoteAddress', { value: '1.1.1.1' });
+			return socket;
+		});
+
+		try {
+			setAgent({ http });
+			const result = method === 'HEAD'
+				? summaly(`http://public.example:${port}/`)
+				: getResponse({ url: `http://public.example:${port}/`, method: 'GET', headers: {}, followRedirects: true });
+			await expect(result).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('Private IP rejected') });
+			expect(requests.mock.calls).toEqual([[method]]);
+			expect(createConnection).toHaveBeenCalledTimes(1);
+			expect(lookup.mock.calls.map(([hostname]) => hostname)).toEqual(method === 'HEAD' ? ['public.example'] : ['public.example', 'private.example']);
+		} finally {
+			http.destroy();
 		}
 	});
 });
@@ -247,14 +347,13 @@ describe('local tests', () => {
 			}
 		});
 
-		test('agentが指定されている場合はprivate ipを許可', async () => {
-			const summary = await summaly(host, {
+		test('custom agents do not disable the private IP check', async () => {
+			await expect(summaly(host, {
 				agent: {
 					http: new httpAgent({ keepAlive: true }),
 					https: new httpsAgent({ keepAlive: true }),
 				},
-			});
-			expect(summary.title).toBe('Strawberry Pasta');
+			})).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('Private IP rejected') });
 		});
 
 		test('agentが空のオブジェクトの場合はprivate ipを許可しない', async () => {
@@ -437,7 +536,7 @@ describe('local tests', () => {
 	});
 
 	describe('oEmbed', () => {
-		const setUpFastify = async (oEmbedPath: string, htmlPath = 'htmls/oembed.html') => {
+		const setUpFastify = async (oEmbed: string | object, htmlPath = 'htmls/oembed.html') => {
 			app = fastify();
 			app.get('/', (request, reply) => {
 				const content = fs.readFileSync(new URL(htmlPath, import.meta.url));
@@ -446,7 +545,9 @@ describe('local tests', () => {
 				return reply.send(content);
 			});
 			app.get('/oembed.json', (request, reply) => {
-				const content = fs.readFileSync(new URL(oEmbedPath, new URL('oembed/', import.meta.url)));
+				const content = typeof oEmbed === 'string'
+					? fs.readFileSync(new URL(oEmbed, new URL('oembed/', import.meta.url)))
+					: Buffer.from(JSON.stringify(oEmbed));
 				reply.header('content-length', content.length);
 				reply.header('content-type', 'application/json');
 				return reply.send(content);
@@ -495,6 +596,20 @@ describe('local tests', () => {
 			const summary = await summaly(host);
 			expect(summary.player.url).toBe('https://example.com/');
 			expect(summary.player.allow).toStrictEqual(['fullscreen']);
+		});
+
+		test.each([
+			[' '.repeat(100_000), []],
+			[' \t autoplay  ;  ; gyroscope ;\t fullscreen \t ', ['autoplay', 'fullscreen']],
+		])('trims allow directives and accepts an empty directive list (%#)', async (allow, expected) => {
+			await setUpFastify({
+				version: '1.0',
+				type: 'rich',
+				html: `<iframe src='https://example.com/' allow='${allow}'></iframe>`,
+				width: 500,
+				height: 300,
+			});
+			expect((await summaly(host)).player).toMatchObject({ url: 'https://example.com/', allow: expected });
 		});
 
 		test('allows legacy allowfullscreen', async () => {
