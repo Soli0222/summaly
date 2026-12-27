@@ -3,29 +3,12 @@
   extends: [
     'github>Soli0222/repo-baseline',
   ],
-  pinDigests: false,
-  timezone: 'Asia/Tokyo',
   rangeStrategy: 'bump',
   prConcurrentLimit: 20,
   prHourlyLimit: 10,
   reviewers: [
     'Soli0222',
   ],
-  assignees: [
-    'Soli0222',
-  ],
-  semanticCommits: 'enabled',
-  prCreation: 'immediate',
-  rebaseWhen: 'auto',
-  dependencyDashboard: {
-    enabled: true,
-  },
-  vulnerabilityAlerts: {
-    enabled: true,
-    labels: [
-      'security',
-    ],
-  },
   toolSettings: {
     minimumReleaseAgeExcludeSecurityUpdates: true,
   },
@@ -56,7 +39,6 @@
         'github-actions',
       ],
       commitMessageTopic: 'GitHub Action {{depName}}',
-      automerge: true,
     },
     {
       matchManagers: [
@@ -67,7 +49,6 @@
         '!node',
       ],
       commitMessageTopic: 'Docker {{depName}}',
-      automerge: true,
     },
     {
       matchDepNames: [
@@ -75,14 +56,12 @@
       ],
       groupName: 'node',
       commitMessageTopic: 'Node.js',
-      automerge: true,
     },
     {
       matchManagers: [
         'npm',
       ],
       commitMessageTopic: 'Node {{depName}}',
-      automerge: true,
     },
     {
       "description": "Track the latest stable Node.js release, including new majors before LTS.",
