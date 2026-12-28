@@ -71,7 +71,7 @@
     "ipaddr.js": "2.5.0"
   },
   "peerDependencies": {
-    "fastify": "^5.0.0"
+    "fastify": "^5.12.10"
   },
   "peerDependenciesMeta": {
     "fastify": {
