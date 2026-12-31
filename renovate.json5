@@ -2,12 +2,7 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
     'github>Soli0222/repo-baseline',
-  ],
-  rangeStrategy: 'bump',
-  prConcurrentLimit: 20,
-  prHourlyLimit: 10,
-  reviewers: [
-    'Soli0222',
+    'github>Soli0222/repo-baseline:node-track',
   ],
   toolSettings: {
     minimumReleaseAgeExcludeSecurityUpdates: true,
@@ -33,71 +28,6 @@
       description: 'Pinned exactly by the peerDependencies of @misskey-dev/oxlint-fmt-config. Update it manually together with fmt-config',
       matchPackageNames: ['@stylistic/eslint-plugin'],
       enabled: false,
-    },
-    {
-      matchManagers: [
-        'github-actions',
-      ],
-      commitMessageTopic: 'GitHub Action {{depName}}',
-    },
-    {
-      matchManagers: [
-        'docker-compose',
-        'dockerfile',
-      ],
-      matchDepNames: [
-        '!node',
-      ],
-      commitMessageTopic: 'Docker {{depName}}',
-    },
-    {
-      matchDepNames: [
-        'node',
-      ],
-      groupName: 'node',
-      commitMessageTopic: 'Node.js',
-    },
-    {
-      matchManagers: [
-        'npm',
-      ],
-      commitMessageTopic: 'Node {{depName}}',
-    },
-    {
-      "description": "Track the latest stable Node.js release, including new majors before LTS.",
-      "matchPackageNames": [
-        "node",
-        "@types/node"
-      ],
-      "versioning": "npm",
-      "enabled": true,
-      "ignoreUnstable": true,
-      "separateMajorMinor": false,
-      "automerge": true,
-      "semanticCommitType": "fix"
-    },
-    {
-      "description": "Do not delay runtime security updates; keep npm package cooldowns.",
-      "matchPackageNames": [
-        "node"
-      ],
-      "groupName": "Node.js",
-      "prPriority": 10,
-      "prConcurrentLimit": 0,
-      "branchConcurrentLimit": 0,
-      "prHourlyLimit": 0,
-      "minimumReleaseAge": "0 days",
-      "minimumReleaseAgeBehaviour": "timestamp-optional"
-    },
-    {
-      "description": "Separate the Docker variant from the stable Node.js version.",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "node"
-      ],
-      "versionCompatibility": "^(?<version>[^-]+)(?<compatibility>-.*)?$"
     },
   ],
 }
