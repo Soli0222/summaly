@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.0.0-psr.5.0.1](https://github.com/Soli0222/summaly/compare/6.0.0-psr.5.0.0...6.0.0-psr.5.0.1) (2027-01-02)
+
+
+### バグ修正・依存関係の更新
+
+* **deps:** update node chardet to v2.2.1 ([#295](https://github.com/Soli0222/summaly/issues/295)) ([040f90a](https://github.com/Soli0222/summaly/commit/040f90a77ad662787aa57c345467f6e5a3f810fb))
+* **deps:** update node chardet to v2.2.2 ([#301](https://github.com/Soli0222/summaly/issues/301)) ([1477ad7](https://github.com/Soli0222/summaly/commit/1477ad729be6b5b48f3d3c5d9e7fe465390c642c))
+* **deps:** update node fastify to ^5.12.10 ([#292](https://github.com/Soli0222/summaly/issues/292)) ([52f89ad](https://github.com/Soli0222/summaly/commit/52f89ad0ce3641371e77970ffaed2ff515f493cf))
+* **deps:** update node html-entities to v2.6.1 ([#291](https://github.com/Soli0222/summaly/issues/291)) ([013752d](https://github.com/Soli0222/summaly/commit/013752d210f61385a66ca4bc45bbf51c2b1c1fd5))
+* **deps:** update node html-entities to v2.6.2 ([#303](https://github.com/Soli0222/summaly/issues/303)) ([7eca7d8](https://github.com/Soli0222/summaly/commit/7eca7d837d26ce40d310062b451b3a681d357b4f))
+* **deps:** update node pnpm to v12.31.0 ([#302](https://github.com/Soli0222/summaly/issues/302)) ([7c0a412](https://github.com/Soli0222/summaly/commit/7c0a412a17eeb2d27bb8bd0151bf3d89329f7f01))
+
 ## [6.0.0-psr.5.0.0](https://github.com/Soli0222/summaly/compare/5.6.0-psr.4.5.1...6.0.0-psr.5.0.0) (2026-12-27)
 
 
